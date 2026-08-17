@@ -37,3 +37,4 @@ storage/saves/*.lua
 # Vendor (third-party libs are tracked separately if you want)
 # lib/*/
 # !lib/.gitkeep
+build/*
