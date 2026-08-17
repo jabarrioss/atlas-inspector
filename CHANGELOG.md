@@ -1,76 +1,56 @@
 # Changelog
 
-All notable changes to this boilerplate are documented here. The
-format follows [Keep a Changelog](https://keepachangelog.com/).
+All notable changes to the Atlas Inspector are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Fixed
-- `input:pressed("jump")` polled from a scene's `update(dt)` always
-  returned `false` because `Application:update` cleared the
-  "just pressed" state BEFORE the scene's update ran. The clear
-  is now performed at the end of the frame so the documented
-  single-frame query actually works.
-- `GameScene` registered a fresh `enemy:killed` listener every time
-  it re-entered the stack, so the score would tick up multiple
-  times per kill after a restart. The handler is now stored on
-  the scene and removed in `exit()`.
-- `Entity` had no `setApp` hook, so every scene that spawned a
-  `Player` or `Enemy` had to remember to assign `e.app = self.app`
-  manually. Added `Entity:setApp(app)` (chainable) and switched
-  the sample scenes to use it.
-- `Class:extend` set `__call = cls` on the new class's metatable
-  (a leftover from a previous edit that overwrote a working
-  function-form `__call`). `MyClass(args)` would either error
-  ("attempt to call a table value") or recurse forever depending
-  on the Lua version. The metatable now installs a proper
-  function-form `__call`, and the base `Class` table itself
-  receives a metatable so `Class()` works too.
-- `Facade:extend` had the same double-`setmetatable` / dead-code
-  pattern. Collapsed into a single metatable install.
-- `TestCase:new` mutated the class itself instead of creating a
-  fresh instance — every test file shared the same `passed` /
-  `failed` counters and the runner had to detour through
-  `getmetatable` to find any test methods. Fixed; the runner
-  now operates on a real per-instance state.
+### Added
+- **Atlas Inspector** — full implementation per `docs/SPECS.md` and
+  `docs/ROADMAP.md`:
+  - `app/AtlasViewer.lua` data model (image, tile_w/tile_h, cols/rows,
+    hover_x/hover_y in Base 0, `recompute_grid()`).
+  - `app/Camera.lua` view controller (x, y, zoom, is_panning,
+    `screenToWorld()`, zoom clamped `[0.1, 10]`, cursor-anchored zoom).
+  - `lib/atlas_inspector.lua` central controller wiring every LÖVE
+    callback (drag-drop, tile-resize, pan, zoom, hover, clipboard).
+  - Drag-and-drop image loading with `pcall` so non-image files do
+    not crash the app.
+  - Arrow-key tile resize (with Shift for 8 px step) clamped to 1 px.
+  - Right-click pan + mouse-wheel zoom (factor 1.1).
+  - Cursor-anchored zoom so the pixel under the cursor stays put.
+  - Left-click copies the hovered tile coords to the system clipboard
+    via `love.system.setClipboardText` (Base 0).
+  - World/UI render separation: image + grid + highlight under
+    `push/pop`, opaque HUD status bar + tooltip outside it.
+  - `love.graphics.setDefaultFilter("nearest", "nearest")` for
+    pixel-perfect rendering.
+  - 17 unit + integration tests in `tests/test_atlas_inspector.lua`.
 
 ### Changed
-- `TestCase:run` rewritten to walk the class chain explicitly
-  with a `seen` set, so subclass overrides of inherited tests
-  take precedence and each test runs exactly once.
-- `artisan.lua` no longer carries a dead `pascalToSnake` helper
-  that nothing called.
-- `docs/ARCHITECTURE.md` updated to reflect the new
-  `Application:update` order (input clear runs last).
-
-### Added
-- `tests/test_bugfixes.lua` and `tests/ProbeScene.lua` —
-  regression tests covering the fixes above. The probe scene
-  is registered under the name "Probe" and is otherwise inert.
+- `main.lua` rewritten as a thin bootstrap that requires the inspector
+  controller and forwards every LÖVE callback to it.
+- `conf.lua` updated with `identity = "atlas-inspector"`, window
+  title "Atlas Inspector", and a module whitelist tailored to the
+  inspector (image, system, mouse, keyboard, graphics only).
+- `docs/ROADMAP.md` — every phase checkbox ticked through Phase 7;
+  Phase 8 polish items confirmed by tests and a smoke run under LÖVE.
 
 ## [0.1.0] - 2026-07-21
 
 ### Added
-- Initial boilerplate structure modeled on Laravel.
+- Initial boilerplate structure modeled on Laravel, forked from
+  the sibling `i-love-boilerplate` project.
 - Service container with eager / lazy / factory bindings.
 - Service providers with `register` / `boot` phases.
 - Built-in services: Config, Logger, Event bus, AssetManager,
   InputManager, AudioManager, Camera, SaveManager, Random, Easing,
   Scheduler, SceneManager.
-- Facade base for short static accessors.
 - Class system with `super` and `is` checks.
-- Event bus with `on` / `once` / `off` / `emit` / `*` wildcard / filters.
 - Scene stack with `push` / `pop` / `swap` / `replace`.
-- `Entity` base class for game objects.
-- `Button`, `Label`, `Panel` UI components.
-- `math`, `table`, `string`, `color` utility modules.
-- `artisan.lua` CLI for scaffolding scenes, entities, services,
-  tests, UI components, and config files.
 - Test runner + base `TestCase` class.
-- Sample tests for Class, Event, and math utilities.
-- Sample scenes: Boot, Menu, Game, GameOver.
-- Sample entities: Player, Enemy.
+- `Button`, `Label`, `Panel` UI components.
 - Documentation: README + GETTING_STARTED, ARCHITECTURE, SERVICES,
   SCENES, ENTITIES, CONFIGURATION, COMMANDS, TESTING, DEPLOYMENT.
 
-[Unreleased]: https://example.com/i-love-boilerplate
+[Unreleased]: https://example.com/atlas-inspector
