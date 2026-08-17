@@ -46,7 +46,7 @@ local function stubLove()
             rotate       = function() end,
             clear        = function() end,
         },
-        keyboard = { isDown = function() return false end },
+        keyboard = { isDown = function() return false end, textinput = function() end },
         mouse    = { getPosition = function() return 640, 360 end },
         timer    = { getTime = function() return 0 end },
         system   = { setClipboardText = function(s) fake_clipboard = s end },
@@ -290,6 +290,136 @@ function TestInspector:test_inspector_tile_buttons_respect_shift_step()
     ins:mousepressed(w_plus.x + 4, w_plus.y + 4, 1)
     self:assertEquals(ins.viewer.tile_w, 40)  -- 32 + 8
     _G.love.keyboard.isDown = function() return false end
+end
+
+-- ------------------------------------------------------------------
+-- Tile-size text input (click W or H number → type → enter/escape)
+-- ------------------------------------------------------------------
+function TestInspector:test_inspector_click_w_field_focuses_w()
+    local ins = freshInspector()
+    ins:draw()  -- populates _w_field
+    self:assertNotNil(ins._w_field)
+    ins:mousepressed(ins._w_field.x + 1, ins._w_field.y + 1, 1)
+    self:assertEquals(ins._focus, "w")
+    self:assertEquals(ins._focus_buf, "")
+end
+
+function TestInspector:test_inspector_click_h_field_focuses_h()
+    local ins = freshInspector()
+    ins:draw()
+    ins:mousepressed(ins._h_field.x + 1, ins._h_field.y + 1, 1)
+    self:assertEquals(ins._focus, "h")
+end
+
+function TestInspector:test_inspector_textinput_appends_digits()
+    local ins = freshInspector()
+    ins:_focusField("w")
+    ins:textinput("6")
+    ins:textinput("4")
+    self:assertEquals(ins._focus_buf, "64")
+end
+
+function TestInspector:test_inspector_textinput_strips_non_digits()
+    local ins = freshInspector()
+    ins:_focusField("w")
+    ins:textinput("a1b-2.3e4")
+    self:assertEquals(ins._focus_buf, "1234")
+end
+
+function TestInspector:test_inspector_textinput_ignored_when_not_focused()
+    local ins = freshInspector()
+    ins:textinput("99")  -- no focus, should be dropped
+    self:assertEquals(ins._focus, nil)
+end
+
+function TestInspector:test_inspector_return_commits_typed_value_to_w()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(32, 32)
+    ins:_focusField("w")
+    ins:textinput("6")
+    ins:textinput("4")
+    ins:keypressed("return", nil, false)
+    self:assertEquals(ins.viewer.tile_w, 64)
+    self:assertEquals(ins.viewer.tile_h, 32)  -- height untouched
+    self:assertEquals(ins._focus, nil)
+    self:assertEquals(ins._focus_buf, "")
+end
+
+function TestInspector:test_inspector_return_commits_typed_value_to_h()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(32, 32)
+    ins:_focusField("h")
+    ins:textinput("48")
+    ins:keypressed("kpenter", nil, false)  -- numpad enter
+    self:assertEquals(ins.viewer.tile_w, 32)
+    self:assertEquals(ins.viewer.tile_h, 48)
+end
+
+function TestInspector:test_inspector_escape_reverts_typed_value()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(32, 32)
+    ins:_focusField("w")
+    ins:textinput("9")
+    ins:textinput("9")
+    ins:keypressed("escape", nil, false)
+    self:assertEquals(ins.viewer.tile_w, 32)  -- reverted
+    self:assertEquals(ins._focus, nil)
+end
+
+function TestInspector:test_inspector_backspace_trims_buffer()
+    local ins = freshInspector()
+    ins:_focusField("w")
+    ins:textinput("1234")
+    ins:keypressed("backspace", nil, false)
+    self:assertEquals(ins._focus_buf, "123")
+end
+
+function TestInspector:test_inspector_tab_cycles_focus_after_commit()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(32, 32)
+    ins:_focusField("w")
+    ins:textinput("64")
+    ins:keypressed("tab", nil, false)
+    -- W committed, focus moved to H, buffer empty
+    self:assertEquals(ins.viewer.tile_w, 64)
+    self:assertEquals(ins._focus, "h")
+    self:assertEquals(ins._focus_buf, "")
+end
+
+function TestInspector:test_inspector_click_outside_commits_then_copies()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(32, 32)
+    dropFile(ins, "valid-png-bytes")
+    ins.viewer.hover_x, ins.viewer.hover_y = 0, 0
+    ins:_focusField("w")
+    ins:textinput("16")
+    -- Click at (800, 200) is in world space, not the HUD: should commit W
+    -- (tile_w -> 16) AND copy the hovered tile coords to the clipboard.
+    ins:mousepressed(800, 200, 1)
+    self:assertEquals(ins.viewer.tile_w, 16)
+    self:assertEquals(ins._focus, nil)
+    self:assertEquals(fake_clipboard, "(0, 0)")
+end
+
+function TestInspector:test_inspector_arrow_keys_swallowed_while_focused()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(32, 32)
+    ins:_focusField("w")
+    ins:keypressed("right", nil, false)
+    ins:keypressed("up", nil, false)
+    -- Tile size must NOT have changed; arrows are inert while typing.
+    self:assertEquals(ins.viewer.tile_w, 32)
+    self:assertEquals(ins.viewer.tile_h, 32)
+end
+
+function TestInspector:test_inspector_commit_with_empty_buffer_keeps_value()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(48, 48)
+    ins:_focusField("w")
+    ins:keypressed("return", nil, false)
+    -- No digits typed → no change, focus cleared.
+    self:assertEquals(ins.viewer.tile_w, 48)
+    self:assertEquals(ins._focus, nil)
 end
 
 return TestInspector

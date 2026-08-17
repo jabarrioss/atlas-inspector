@@ -124,6 +124,10 @@ function love.filedropped(file)
     Inspector:filedropped(file)
 end
 
+function love.textinput(text)
+    Inspector:textinput(text)
+end
+
 function love.quit()
     return false
 end

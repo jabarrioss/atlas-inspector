@@ -28,8 +28,9 @@ Una utilidad ligera y sin dependencias diseñada para agilizar el flujo de traba
 | **Copiar Coordenadas** | Clic Izquierdo sobre el tile deseado |
 | **Panear Cámara** | Mantener Clic Derecho + Arrastrar ratón |
 | **Zoom Cámara** | Rueda del Ratón (Scroll arriba/abajo) |
-| **Ajustar Ancho de Tile** | Flechas Izquierda / Derecha |
-| **Ajustar Alto de Tile** | Flechas Arriba / Abajo |
+| **Escribir Tamaño de Tile** | Clic sobre el número W o H y escribir el valor (Enter para confirmar, Esc para cancelar) |
+| **Ajustar Ancho de Tile** | Flechas Izquierda / Derecha, o botones `[−]` / `[+]` en la barra |
+| **Ajustar Alto de Tile** | Flechas Arriba / Abajo, o botones `[−]` / `[+]` en la barra |
 | **Ajuste Rápido de Tile** | Mantener `Shift` + Flechas (incrementos de 8px) |
 
 ## 🛠 Arquitectura

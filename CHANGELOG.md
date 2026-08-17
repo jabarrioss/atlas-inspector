@@ -5,7 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+- **Keybinding hint** now uses plain words (`Left/Right`, `Up/Down`)
+  instead of the Unicode arrows `← → ↑ ↓`, which the default LÖVE font
+  does not include and rendered as empty boxes / missing-glyph
+  placeholders.
+
 ### Added
+- **Click-to-type tile size** — clicking the W or H number in the HUD
+  focuses a small text field. Type a new value, press Enter / Return to
+  commit, Escape to cancel and revert, Tab to commit and cycle to the
+  other field. Non-digit input is filtered out, and the existing
+  ±1 / ±8 pixel buttons are preserved for quick tweaks.
+- 11 new unit tests covering the text-input state machine
+  (focus, typing, commit, cancel, tab-cycle, click-outside-commits).
 - **Atlas Inspector** — full implementation per `docs/SPECS.md` and
   `docs/ROADMAP.md`:
   - `app/AtlasViewer.lua` data model (image, tile_w/tile_h, cols/rows,

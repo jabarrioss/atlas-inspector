@@ -38,3 +38,4 @@ storage/saves/*.lua
 # lib/*/
 # !lib/.gitkeep
 build/*
+*.log
