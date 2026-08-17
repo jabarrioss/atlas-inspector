@@ -131,7 +131,7 @@ function Inspector:drawHUD()
     end
 
     -- Notice flash (transient feedback after drag-drop or reset).
-    if self._notice and love.timer.getTime() < self._notice.until then
+    if self._notice and love.timer.getTime() < self._notice.expires then
         love.graphics.setColor(1, 0.95, 0.7, 0.95)
         love.graphics.print(self._notice.text, 12, 12)
     else
@@ -242,7 +242,7 @@ end
 function Inspector:notify(text)
     -- Tiny status flash for user-visible feedback. Renders from the UI
     -- overlay in Phase 6.
-    self._notice = { text = text, until = love.timer.getTime() + 1.5 }
+    self._notice = { text = text, expires = love.timer.getTime() + 1.5 }
 end
 
 return Inspector
