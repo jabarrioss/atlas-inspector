@@ -34,7 +34,7 @@ from pathlib import Path
 GAME_DIR = Path(__file__).resolve().parent
 BUILD_DIR = GAME_DIR / "build"
 
-GAME_NAME = "1BitGridTactics"
+GAME_NAME = "AtlasInspector"
 
 # Top-level entries to skip. Everything inside these dirs is also skipped.
 EXCLUDE_DIRS = {".git", "storage", "tests", "docs", "build"}
