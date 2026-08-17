@@ -105,21 +105,66 @@ function Inspector:drawHUD()
     love.graphics.setColor(1, 1, 1, 0.7)
     love.graphics.line(0, h - bar_h, w, h - bar_h)
 
-    love.graphics.setColor(0.85, 0.9, 1, 1)
-    local tile_str = ("Tile %dx%d"):format(v.tile_w, v.tile_h)
-    love.graphics.print(tile_str, 12, h - bar_h + 8)
+    -- Tile controls: clickable [−] / [+] buttons around the live values
+    -- so the tile size is visibly adjustable, not a static label.
+    self._tile_btns = {}
+    local mx, my = love.mouse.getPosition()
+    local function btn(x, y, label, key)
+        local bw, bh = 16, 18
+        local hovered = mx >= x and mx <= x + bw and my >= y and my <= y + bh
+        if hovered then
+            love.graphics.setColor(0.30, 0.36, 0.45, 0.95)
+        else
+            love.graphics.setColor(0.16, 0.20, 0.27, 0.95)
+        end
+        love.graphics.rectangle("fill", x, y, bw, bh)
+        love.graphics.setColor(0.55, 0.62, 0.72, 1)
+        love.graphics.rectangle("line", x, y, bw, bh)
+        love.graphics.setColor(1, 1, 1, 0.95)
+        love.graphics.print(label, x + 4, y + 2)
+        self._tile_btns[key] = { x = x, y = y, w = bw, h = bh }
+        return bw
+    end
 
-    love.graphics.setColor(0.7, 0.8, 0.9, 1)
+    love.graphics.setColor(0.55, 0.62, 0.72, 1)
+    love.graphics.print("Tile", 12, h - bar_h + 8)
+    local x = 12 + self.font:getWidth("Tile") + 6
+    local y = h - bar_h + 7
+    -- width controls
+    x = x + btn(x, y, "-", "w-") + 2
+    love.graphics.setColor(0.95, 0.97, 1, 1)
+    love.graphics.print(tostring(v.tile_w), x, h - bar_h + 8)
+    x = x + self.font:getWidth(tostring(v.tile_w)) + 2
+    x = x + btn(x, y, "+", "w+") + 6
+    -- "x" separator
+    love.graphics.setColor(0.55, 0.62, 0.72, 1)
+    love.graphics.print("x", x, h - bar_h + 8)
+    x = x + self.font:getWidth("x") + 6
+    -- height controls
+    x = x + btn(x, y, "-", "h-") + 2
+    love.graphics.setColor(0.95, 0.97, 1, 1)
+    love.graphics.print(tostring(v.tile_h), x, h - bar_h + 8)
+    x = x + self.font:getWidth(tostring(v.tile_h)) + 2
+    x = x + btn(x, y, "+", "h+") + 18
+
+    -- Grid + zoom summary, continuing along the bar.
+    love.graphics.setColor(0.65, 0.72, 0.85, 1)
     local grid_str = ("Grid %dx%d"):format(v.cols, v.rows)
-    love.graphics.print(grid_str, 12 + self.font:getWidth(tile_str) + 18, h - bar_h + 8)
+    love.graphics.print(grid_str, x, h - bar_h + 8)
+    x = x + self.font:getWidth(grid_str) + 18
 
-    love.graphics.setColor(0.7, 0.8, 0.9, 1)
+    love.graphics.setColor(0.65, 0.72, 0.85, 1)
     local zoom_str = ("Zoom x%.2f"):format(self.camera.zoom)
     love.graphics.print(zoom_str, w - self.font:getWidth(zoom_str) - 12, h - bar_h + 8)
 
+    -- Keybinding hint (top-left, faint) so discoverability isn't only
+    -- via the clickable buttons.
+    love.graphics.setColor(0.55, 0.62, 0.72, 0.55)
+    local hint = "← →  tile W    ↑ ↓  tile H    shift = x8    right-drag  pan    wheel  zoom    L-click  copy"
+    love.graphics.print(hint, 12, h - bar_h - 16)
+
     -- Tooltip above the cursor with the hovered tile coords (SPECS §4.2).
     if v.hover_x and v.hover_y then
-        local mx, my = love.mouse.getPosition()
         local label = ("(%d, %d)"):format(v.hover_x, v.hover_y)
         local pad = 6
         local lw, lh = self.font:getWidth(label), self.font:getHeight()
@@ -178,6 +223,16 @@ function Inspector:mousepressed(x, y, button)
         self.camera.is_panning = true
         self._pan_last_x, self._pan_last_y = x, y
     elseif button == 1 then
+        -- Tile [−]/[+] buttons in the HUD take precedence over the
+        -- clipboard action so the user can adjust the grid without
+        -- accidentally copying a tile.
+        if self._tile_btns then
+            local hit = self:_hitTileButton(x, y)
+            if hit then
+                self:applyTileButton(hit)
+                return
+            end
+        end
         -- SPECS §5 / §7: copy the hovered tile coords to the system clipboard.
         local v = self.viewer
         if v.hover_x and v.hover_y then
@@ -185,6 +240,31 @@ function Inspector:mousepressed(x, y, button)
             love.system.setClipboardText(text)
             self:notify("Copied " .. text .. "  (Base 0)")
         end
+    end
+end
+
+function Inspector:_hitTileButton(x, y)
+    for key, r in pairs(self._tile_btns or {}) do
+        if x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h then
+            return key
+        end
+    end
+    return nil
+end
+
+function Inspector:applyTileButton(key)
+    local v = self.viewer
+    -- Shift held → 8 px step; otherwise 1 px.
+    local shift = love.keyboard.isDown("lshift") or love.keyboard.isDown("rshift")
+    local step = shift and 8 or 1
+    if key == "w-" then
+        v:set_tile_size(v.tile_w - step, v.tile_h)
+    elseif key == "w+" then
+        v:set_tile_size(v.tile_w + step, v.tile_h)
+    elseif key == "h-" then
+        v:set_tile_size(v.tile_w, v.tile_h - step)
+    elseif key == "h+" then
+        v:set_tile_size(v.tile_w, v.tile_h + step)
     end
 end
 

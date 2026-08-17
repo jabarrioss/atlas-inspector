@@ -261,4 +261,35 @@ function TestInspector:test_inspector_hover_derives_from_world_position()
     self:assertEquals(ins.viewer.hover_y, 0)
 end
 
+function TestInspector:test_inspector_tile_buttons_in_hud_adjust_size()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(32, 32)
+    ins:draw()  -- populates self._tile_btns
+    self:assertNotNil(ins._tile_btns["w-"])
+    self:assertNotNil(ins._tile_btns["w+"])
+    self:assertNotNil(ins._tile_btns["h-"])
+    self:assertNotNil(ins._tile_btns["h+"])
+
+    local w_plus = ins._tile_btns["w+"]
+    ins:mousepressed(w_plus.x + 4, w_plus.y + 4, 1)
+    self:assertEquals(ins.viewer.tile_w, 33)
+    self:assertEquals(ins.viewer.tile_h, 32)
+
+    local h_minus = ins._tile_btns["h-"]
+    ins:mousepressed(h_minus.x + 4, h_minus.y + 4, 1)
+    self:assertEquals(ins.viewer.tile_w, 33)
+    self:assertEquals(ins.viewer.tile_h, 31)
+end
+
+function TestInspector:test_inspector_tile_buttons_respect_shift_step()
+    local ins = freshInspector()
+    ins.viewer:set_tile_size(32, 32)
+    ins:draw()
+    local w_plus = ins._tile_btns["w+"]
+    _G.love.keyboard.isDown = function() return true end
+    ins:mousepressed(w_plus.x + 4, w_plus.y + 4, 1)
+    self:assertEquals(ins.viewer.tile_w, 40)  -- 32 + 8
+    _G.love.keyboard.isDown = function() return false end
+end
+
 return TestInspector
